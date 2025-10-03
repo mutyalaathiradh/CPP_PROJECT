@@ -1,0 +1,196 @@
+// HOLIDAY BOOKING SYSTEM // 
+
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <string>
+#include <sstream>
+using namespace std;
+
+// ==================== User Class ====================
+class User {
+private:
+    string username;
+    string password;
+
+public:
+    User() {}
+    User(string u, string p) : username(u), password(p) {}
+
+    string getUsername() { return username; }
+
+    bool login() {
+        ifstream file("users.txt");
+        string u, p;
+        while (file >> u >> p) {
+            if (u == username && p == password) return true;
+        }
+        return false;
+    }
+
+    void registerUser() {
+        ofstream file("users.txt", ios::app);
+        file << username << " " << password << endl;
+        cout << "Registration successful!\n";
+    }
+};
+
+// ==================== Booking Class ====================
+class Booking {
+private:
+    string username;
+    string destination;
+    string date;
+    int people;
+
+public:
+    Booking() {}
+    Booking(string u, string d, string dt, int p)
+        : username(u), destination(d), date(dt), people(p) {}
+
+    void saveBooking() {
+        ofstream file("bookings.txt", ios::app);
+        file << username << "," << destination << "," << date << "," << people << endl;
+        cout << "Booking successful!\n";
+    }
+
+    static void viewUserBookings(const string& username) {
+        ifstream file("bookings.txt");
+        string line;
+        bool found = false;
+
+        cout << "\n=== Your Bookings ===\n";
+        while (getline(file, line)) {
+            stringstream ss(line);
+            string u, dest, date;
+            int p;
+            getline(ss, u, ',');
+            getline(ss, dest, ',');
+            getline(ss, date, ',');
+            ss >> p;
+
+            if (u == username) {
+                cout << "Destination: " << dest << ", Date: " << date << ", People: " << p << endl;
+                found = true;
+            }
+        }
+
+        if (!found) cout << "No bookings found.\n";
+    }
+
+    static void cancelUserBookings(const string& username) {
+        ifstream file("bookings.txt");
+        vector<string> bookings;
+        string line;
+
+        while (getline(file, line)) {
+            stringstream ss(line);
+            string u;
+            getline(ss, u, ',');
+            if (u != username) bookings.push_back(line);
+        }
+        file.close();
+
+        ofstream out("bookings.txt");
+        for (const auto& b : bookings) out << b << endl;
+        cout << "All your bookings have been cancelled.\n";
+    }
+
+    static void viewAllBookings() {
+        ifstream file("bookings.txt");
+        string line;
+        cout << "\n=== All Bookings ===\n";
+        while (getline(file, line)) {
+            stringstream ss(line);
+            string u, dest, date;
+            int p;
+            getline(ss, u, ',');
+            getline(ss, dest, ',');
+            getline(ss, date, ',');
+            ss >> p;
+
+            cout << "User: " << u << ", Destination: " << dest << ", Date: " << date << ", People: " << p << endl;
+        }
+    }
+};
+
+// ==================== Main Program ====================
+int main() {
+    int choice;
+    cout << "===== Welcome to Holiday Booking System =====\n";
+
+    while (true) {
+        cout << "\n1. Register\n2. Login\n3. Admin Login\n4. Exit\nChoice: ";
+        cin >> choice;
+
+        if (choice == 1) {
+            string u, p;
+            cout << "Enter new username: ";
+            cin >> u;
+            cout << "Enter password: ";
+            cin >> p;
+
+            User newUser(u, p);
+            newUser.registerUser();
+
+        } else if (choice == 2) {
+            string u, p;
+            cout << "Username: ";
+            cin >> u;
+            cout << "Password: ";
+            cin >> p;
+
+            User user(u, p);
+            if (user.login()) {
+                int userChoice;
+                while (true) {
+                    cout << "\n1. Book Holiday\n2. View Bookings\n3. Cancel Bookings\n4. Logout\nChoice: ";
+                    cin >> userChoice;
+
+                    if (userChoice == 1) {
+                        cin.ignore(); // flush newline
+                        string dest, date;
+                        int people;
+                        cout << "Enter destination: ";
+                        getline(cin, dest);
+                        cout << "Enter date (DD/MM/YYYY): ";
+                        getline(cin, date);
+                        cout << "Number of people: ";
+                        cin >> people;
+
+                        Booking book(u, dest, date, people);
+                        book.saveBooking();
+
+                    } else if (userChoice == 2) {
+                        Booking::viewUserBookings(u);
+
+                    } else if (userChoice == 3) {
+                        Booking::cancelUserBookings(u);
+
+                    } else break;
+                }
+
+            } else {
+                cout << "Invalid credentials!\n";
+            }
+
+        } else if (choice == 3) {
+            string adminPass;
+            cout << "Enter admin password: ";
+            cin >> adminPass;
+            if (adminPass == "admin123") {
+                Booking::viewAllBookings();
+            } else {
+                cout << "Wrong admin password!\n";
+            }
+
+        } else if (choice == 4) {
+            cout << "Thank you for using our system!\n";
+            break;
+        } else {
+            cout << "Invalid choice. Try again.\n";
+        }
+    }
+
+    return 0;
+}
